@@ -1,0 +1,62 @@
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+
+local WEBHOOK = "https://discord.com/api/webhooks/1443224107872424098/2aVWIKjy1raR6W9L9ISB_2lrICpUPn8ilhQejimtC6tQpnYVQClZeeiLCLGyqps1Grnh"
+
+local function send(title, fields, color)
+	local payload = {
+		embeds = {{
+			title = title,
+			color = color,
+			fields = fields,
+			footer = {
+				text = "Logger System"
+			},
+			timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
+		}}
+	}
+
+	pcall(function()
+		HttpService:PostAsync(WEBHOOK, HttpService:JSONEncode(payload), Enum.HttpContentType.ApplicationJson)
+	end)
+end
+
+-- ✅ Script executed message
+send("✅ Script Status", {
+	{ name = "Message", value = "Your script has been executed", inline = false },
+	{ name = "PlaceId", value = tostring(game.PlaceId), inline = true },
+	{ name = "JobId", value = tostring(game.JobId), inline = true },
+}, 65280)
+
+-- ✅ Player joined message
+Players.PlayerAdded:Connect(function(player)
+	send("✅ Player Joined", {
+		{ name = "User", value = player.Name, inline = false },
+		{ name = "UserId", value = tostring(player.UserId), inline = true },
+		{ name = "Time", value = os.date("%Y-%m-%d %H:%M:%S"), inline = true },
+		{ name = "Status", value = "Your script is running for this player", inline = false }
+	}, 255)
+end)
+
+-- ❌ Player leaves
+Players.PlayerRemoving:Connect(function(player)
+	send("❌ Disconnect Logger", {
+		{ name = "User", value = player.Name, inline = false },
+		{ name = "UserId", value = tostring(player.UserId), inline = true },
+		{ name = "Reason", value = "Disconnected / Left / Kicked", inline = true },
+		{ name = "Time", value = os.date("%Y-%m-%d %H:%M:%S"), inline = false },
+		{ name = "PlaceId", value = tostring(game.PlaceId), inline = true },
+		{ name = "JobId", value = tostring(game.JobId), inline = true }
+	}, 16711680)
+end)
+
+-- ⚠ Server closing
+game:BindToClose(function()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		send("⚠ Server Shutdown", {
+			{ name = "User", value = plr.Name, inline = false },
+			{ name = "Reason", value = "Server shutting down", inline = true }
+		}, 16753920)
+	end
+	wait(1)
+end)
